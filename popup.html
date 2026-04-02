@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPhone Tabs Viewer</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="popup">
+      <header class="popup__header">
+        <div>
+          <p class="eyebrow">Synced Sessions</p>
+          <h1>iPhone Tabs</h1>
+        </div>
+        <button id="refreshButton" class="button" type="button">Refresh</button>
+      </header>
+
+      <section class="status-card">
+        <p id="statusMessage" class="status-message" role="status" aria-live="polite">
+          Loading synced tabs...
+        </p>
+      </section>
+
+      <section id="listSection" class="list-section" hidden>
+        <ul id="tabList" class="tab-list" aria-label="Synced iPhone tabs"></ul>
+      </section>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
