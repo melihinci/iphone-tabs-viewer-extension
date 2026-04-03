@@ -4,8 +4,16 @@
   "version": "1.0.0",
   "description": "List Chrome tabs synced from an iPhone and open them on desktop.",
   "permissions": [
-    "sessions"
+    "sessions",
+    "storage",
+    "tabs"
   ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_title": "iPhone Tabs Viewer",
     "default_popup": "popup.html"

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPhone Tabs Gallery</title>
+    <link rel="stylesheet" href="gallery.css">
+  </head>
+  <body>
+    <main class="gallery-page">
+      <header class="hero">
+        <div class="hero__copy">
+          <p class="eyebrow">Synced Sessions</p>
+          <h1>iPhone Tabs Gallery</h1>
+          <p id="galleryStatus" class="hero__status" role="status" aria-live="polite">
+            Loading synced tabs...
+          </p>
+        </div>
+        <div class="hero__actions">
+          <button id="refreshGalleryButton" class="button" type="button">Refresh</button>
+        </div>
+      </header>
+
+      <section id="emptyState" class="empty-state" hidden>
+        <p id="emptyMessage" class="empty-state__message"></p>
+      </section>
+
+      <section id="gridSection" class="grid-section" hidden>
+        <div id="tabsGrid" class="tabs-grid" aria-label="Synced iPhone tabs gallery"></div>
+        <div id="scrollSentinel" class="scroll-sentinel" aria-hidden="true"></div>
+      </section>
+    </main>
+
+    <script src="tabs-data.js"></script>
+    <script src="gallery.js"></script>
+  </body>
+</html>

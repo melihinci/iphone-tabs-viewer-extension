@@ -37,6 +37,11 @@ body {
   margin-bottom: 12px;
 }
 
+.popup__actions {
+  display: flex;
+  gap: 8px;
+}
+
 .eyebrow {
   margin: 0 0 2px;
   font-size: 11px;
@@ -59,6 +64,16 @@ h1 {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.button--secondary {
+  background: #e6fffb;
+  color: var(--accent-strong);
+  border-color: #99f6e4;
+}
+
+.button--secondary:hover:not(:disabled) {
+  background: #ccfbf1;
 }
 
 .button:hover:not(:disabled) {
