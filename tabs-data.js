@@ -3,6 +3,7 @@
   const DESKTOP_DEVICE_MATCHERS = ["mac", "macbook", "windows", "linux", "desktop", "pc", "chromebook"];
   const TABS_CACHE_KEY = "iphoneTabsCache";
   const TABS_CACHE_MAX_AGE_MS = 15 * 60 * 1000;
+  const HIDDEN_PREVIEWS_KEY = "hiddenPreviewsState";
 
   function getDevices() {
     return new Promise((resolve, reject) => {
@@ -177,10 +178,169 @@
   }
 
   async function saveCachedTabs(tabs) {
+    const distinctTabs = dedupeTabsByPreviewId(tabs);
+
     await setStorageValue(TABS_CACHE_KEY, {
-      tabs,
+      tabs: distinctTabs,
       updatedAt: Date.now()
     });
+  }
+
+  async function getHiddenPreviewsState() {
+    const state = await getStorageValue(HIDDEN_PREVIEWS_KEY);
+
+    if (!state || typeof state !== "object") {
+      return {
+        hiddenById: {},
+        stack: []
+      };
+    }
+
+    return {
+      hiddenById: state.hiddenById && typeof state.hiddenById === "object" ? state.hiddenById : {},
+      stack: Array.isArray(state.stack) ? state.stack : []
+    };
+  }
+
+  async function saveHiddenPreviewsState(state) {
+    await setStorageValue(HIDDEN_PREVIEWS_KEY, {
+      hiddenById: state.hiddenById || {},
+      stack: Array.isArray(state.stack) ? state.stack : []
+    });
+  }
+
+  function mergeFreshTabsWithCache(freshTabs, cachedTabs) {
+    const mergedTabs = [];
+    const currentTimestamp = Date.now();
+    const freshDecoratedTabs = decorateTabsForMerge(freshTabs);
+    const cachedDecoratedTabs = decorateTabsForMerge(cachedTabs);
+    const freshTabMap = new Map();
+    const cachedTabMap = new Map();
+
+    freshDecoratedTabs.forEach((tab) => {
+      freshTabMap.set(tab.previewId, tab);
+    });
+
+    cachedDecoratedTabs.forEach((tab) => {
+      if (!cachedTabMap.has(tab.previewId)) {
+        cachedTabMap.set(tab.previewId, tab);
+      }
+    });
+
+    freshDecoratedTabs.forEach((freshTab) => {
+      const previewId = freshTab.previewId;
+      const cachedTab = cachedTabMap.get(previewId);
+
+      mergedTabs.push({
+        ...cachedTab,
+        ...freshTab,
+        previewId,
+        syncState: "active",
+        lastSeenAt: currentTimestamp,
+        lastSyncedAt: currentTimestamp
+      });
+    });
+
+    cachedDecoratedTabs.forEach((cachedTab) => {
+      const previewId = cachedTab.previewId;
+
+      if (freshTabMap.has(previewId)) {
+        return;
+      }
+
+      mergedTabs.push({
+        ...cachedTab,
+        previewId,
+        syncState: "stale",
+        staleReason: "missing_from_latest_sync",
+        lastSyncedAt: currentTimestamp,
+        lastSeenAt: cachedTab.lastSeenAt || currentTimestamp
+      });
+    });
+
+    return dedupeTabsByPreviewId(mergedTabs);
+  }
+
+  function decorateTabsForMerge(tabs) {
+    if (!Array.isArray(tabs)) {
+      return [];
+    }
+
+    return tabs.map((tab, index) => ({
+      ...tab,
+      previewId: buildPreviewId(tab, index)
+    }));
+  }
+
+  function buildPreviewId(tab, index) {
+    const normalizedUrl = normalizePreviewUrl(tab.url);
+
+    if (normalizedUrl) {
+      return normalizedUrl;
+    }
+
+    if (tab.previewId) {
+      return tab.previewId;
+    }
+
+    const titlePart = (tab.title || "untitled").trim();
+    const devicePart = (tab.deviceName || "iphone").trim();
+
+    return `${devicePart}::${titlePart}::preview-${index}`;
+  }
+
+  function normalizePreviewUrl(url) {
+    if (!url || typeof url !== "string") {
+      return "";
+    }
+
+    try {
+      const parsed = new URL(url.trim());
+      parsed.hash = "";
+
+      return parsed.toString();
+    } catch (error) {
+      return url.trim();
+    }
+  }
+
+  function dedupeTabsByPreviewId(tabs) {
+    if (!Array.isArray(tabs)) {
+      return [];
+    }
+
+    const distinctMap = new Map();
+
+    tabs.forEach((tab, index) => {
+      const previewId = buildPreviewId(tab, index);
+      const existing = distinctMap.get(previewId);
+
+      if (!existing) {
+        distinctMap.set(previewId, {
+          ...tab,
+          previewId
+        });
+        return;
+      }
+
+      if (existing.syncState === "stale" && tab.syncState !== "stale") {
+        distinctMap.set(previewId, {
+          ...tab,
+          previewId
+        });
+        return;
+      }
+
+      if (existing.syncState === "stale" && tab.syncState === "stale") {
+        distinctMap.set(previewId, {
+          ...existing,
+          ...tab,
+          previewId
+        });
+      }
+    });
+
+    return Array.from(distinctMap.values());
   }
 
   globalThis.IphoneTabsData = {
@@ -189,6 +349,11 @@
     formatDeviceNames,
     getCachedTabs,
     isTabsCacheFresh,
-    saveCachedTabs
+    saveCachedTabs,
+    getHiddenPreviewsState,
+    saveHiddenPreviewsState,
+    mergeFreshTabsWithCache,
+    buildPreviewId,
+    dedupeTabsByPreviewId
   };
 })();

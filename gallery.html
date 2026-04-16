@@ -17,9 +17,23 @@
           </p>
         </div>
         <div class="hero__actions">
+          <button id="undoGalleryButton" class="button button--ghost" type="button" disabled>Undo</button>
           <button id="refreshGalleryButton" class="button" type="button">Refresh</button>
         </div>
       </header>
+
+      <section id="debugPanel" class="debug-panel" aria-live="polite">
+        <p id="debugFreshCount" class="debug-panel__line">Fresh sync tabs: -</p>
+        <p id="debugCachedCount" class="debug-panel__line">Cached tabs: -</p>
+        <p id="debugStaleCount" class="debug-panel__line">Stale tabs: -</p>
+        <p id="debugLastFetchTime" class="debug-panel__line">Last live fetch: -</p>
+        <p id="debugDeviceNames" class="debug-panel__line">Devices: -</p>
+        <div class="debug-search">
+          <input id="debugSearchInput" class="debug-search__input" type="text" placeholder="Paste a URL or title fragment to search fresh sync list">
+          <button id="debugSearchButton" class="button button--ghost" type="button">Search Fresh</button>
+        </div>
+        <p id="debugSearchResult" class="debug-panel__line">Search result: -</p>
+      </section>
 
       <section id="emptyState" class="empty-state" hidden>
         <p id="emptyMessage" class="empty-state__message"></p>
