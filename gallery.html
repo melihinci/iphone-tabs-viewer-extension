@@ -10,22 +10,32 @@
     <main class="gallery-page">
       <header class="hero">
         <div class="hero__copy">
-          <p class="eyebrow">Synced Sessions</p>
-          <h1>iPhone Tabs Gallery</h1>
+          <p id="heroEyebrow" class="eyebrow">Gallery</p>
+          <h1 id="heroTitle">Synced Items Gallery</h1>
           <p id="galleryStatus" class="hero__status" role="status" aria-live="polite">
-            Loading synced tabs...
+            Loading items...
           </p>
         </div>
         <div class="hero__actions">
-          <button id="undoGalleryButton" class="button button--ghost" type="button" disabled>Undo</button>
-          <button id="refreshGalleryButton" class="button" type="button">Refresh</button>
+          <label class="source-select">
+            <span class="source-select__label">Source</span>
+            <select id="sourceSelect" class="source-select__control">
+              <option value="iphone">iPhone</option>
+              <option value="windows">Windows PC</option>
+              <option value="tablet">Tablet</option>
+              <option value="bookmarks">Bookmarks</option>
+              <option value="hidden-items">Hidden Items</option>
+            </select>
+          </label>
         </div>
       </header>
 
-      <section id="debugPanel" class="debug-panel" aria-live="polite">
+      <section id="debugPanel" class="debug-panel" aria-live="polite" hidden>
         <p id="debugFreshCount" class="debug-panel__line">Fresh sync tabs: -</p>
         <p id="debugCachedCount" class="debug-panel__line">Cached tabs: -</p>
         <p id="debugStaleCount" class="debug-panel__line">Stale tabs: -</p>
+        <p id="debugHiddenActiveCount" class="debug-panel__line">Hidden active tabs: -</p>
+        <p id="debugPurgedStaleCount" class="debug-panel__line">Purged stale tabs: -</p>
         <p id="debugLastFetchTime" class="debug-panel__line">Last live fetch: -</p>
         <p id="debugDeviceNames" class="debug-panel__line">Devices: -</p>
         <div class="debug-search">
@@ -39,13 +49,31 @@
         <p id="emptyMessage" class="empty-state__message"></p>
       </section>
 
-      <section id="gridSection" class="grid-section" hidden>
-        <div id="tabsGrid" class="tabs-grid" aria-label="Synced iPhone tabs gallery"></div>
+      <section id="contentSection" class="content-section" hidden>
+        <div id="contentContainer" class="content-stack"></div>
         <div id="scrollSentinel" class="scroll-sentinel" aria-hidden="true"></div>
+      </section>
+
+      <section id="relocateDialog" class="relocate-dialog" aria-labelledby="relocateDialogTitle" aria-modal="true" role="dialog" hidden>
+        <div class="relocate-dialog__backdrop"></div>
+        <div class="relocate-dialog__panel">
+          <h2 id="relocateDialogTitle" class="relocate-dialog__title">Relocate Bookmark</h2>
+          <p id="relocateDialogMessage" class="relocate-dialog__message">Choose a destination folder.</p>
+          <label class="source-select">
+            <span class="source-select__label">Destination Folder</span>
+            <select id="relocateFolderSelect" class="source-select__control"></select>
+          </label>
+          <div class="relocate-dialog__actions">
+            <button id="relocateCancelButton" class="button button--ghost" type="button">Cancel</button>
+            <button id="relocateConfirmButton" class="button" type="button">Move</button>
+          </div>
+        </div>
       </section>
     </main>
 
     <script src="tabs-data.js"></script>
+    <script src="bookmarks-data.js"></script>
+    <script src="hidden-items-data.js"></script>
     <script src="gallery.js"></script>
   </body>
 </html>

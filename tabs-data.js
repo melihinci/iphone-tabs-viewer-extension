@@ -2,8 +2,23 @@
   const POSITIVE_DEVICE_MATCHERS = ["iphone", "ios", "phone", "mobile"];
   const DESKTOP_DEVICE_MATCHERS = ["mac", "macbook", "windows", "linux", "desktop", "pc", "chromebook"];
   const TABS_CACHE_KEY = "iphoneTabsCache";
+  const SYNCED_SOURCE_CACHES_KEY = "syncedSourceCaches";
   const TABS_CACHE_MAX_AGE_MS = 15 * 60 * 1000;
   const HIDDEN_PREVIEWS_KEY = "hiddenPreviewsState";
+  const SOURCE_CONFIG = {
+    iphone: {
+      label: "iPhone",
+      matchers: ["iphone", "ios", "phone"]
+    },
+    windows: {
+      label: "Windows PC",
+      matchers: ["windows", "pc"]
+    },
+    tablet: {
+      label: "Tablet",
+      matchers: ["ipad", "tablet", "galaxy tab", "tab s", "surface"]
+    }
+  };
 
   function getDevices() {
     return new Promise((resolve, reject) => {
@@ -147,6 +162,66 @@
     };
   }
 
+  function extractSourceTabs(devices, sourceKey) {
+    const sourceConfig = SOURCE_CONFIG[sourceKey];
+    const candidateDevices = selectSourceDevices(devices, sourceKey);
+    const seenPreviewIds = new Set();
+    const tabs = [];
+
+    candidateDevices.forEach((device) => {
+      const sessions = Array.isArray(device.sessions) ? device.sessions : [];
+
+      sessions.forEach((session) => {
+        collectTabsFromSession(session).forEach((tab, index) => {
+          const normalizedTab = {
+            title: tab.title || "Untitled tab",
+            url: tab.url,
+            deviceName: device.deviceName || sourceConfig.label,
+            source: sourceKey,
+            sourceLabel: sourceConfig.label,
+            syncState: "active"
+          };
+          const previewId = buildPreviewId(normalizedTab, index);
+
+          if (seenPreviewIds.has(previewId)) {
+            return;
+          }
+
+          seenPreviewIds.add(previewId);
+          tabs.push({
+            ...normalizedTab,
+            previewId
+          });
+        });
+      });
+    });
+
+    return {
+      tabs,
+      candidateDevices
+    };
+  }
+
+  function selectSourceDevices(devices, sourceKey) {
+    const sourceConfig = SOURCE_CONFIG[sourceKey];
+
+    if (!sourceConfig) {
+      return [];
+    }
+
+    return (Array.isArray(devices) ? devices : []).filter((device) => matchesSourceDeviceName(device.deviceName, sourceKey));
+  }
+
+  function matchesSourceDeviceName(deviceName, sourceKey) {
+    if (!deviceName || !SOURCE_CONFIG[sourceKey]) {
+      return false;
+    }
+
+    const normalizedName = normalizeDeviceName(deviceName);
+
+    return SOURCE_CONFIG[sourceKey].matchers.some((matcher) => normalizedName.includes(matcher));
+  }
+
   function formatDeviceNames(devices) {
     const deviceNames = devices
       .map((device) => device.deviceName || "Unnamed device")
@@ -184,6 +259,29 @@
       tabs: distinctTabs,
       updatedAt: Date.now()
     });
+  }
+
+  async function getSyncedSourceCache(sourceKey) {
+    const caches = await getStorageValue(SYNCED_SOURCE_CACHES_KEY);
+    const sourceCache = caches && typeof caches === "object" ? caches[sourceKey] : null;
+
+    if (!sourceCache || !Array.isArray(sourceCache.tabs) || typeof sourceCache.updatedAt !== "number") {
+      return null;
+    }
+
+    return sourceCache;
+  }
+
+  async function saveSyncedSourceCache(sourceKey, tabs) {
+    const caches = await getStorageValue(SYNCED_SOURCE_CACHES_KEY);
+    const nextCaches = caches && typeof caches === "object" ? { ...caches } : {};
+
+    nextCaches[sourceKey] = {
+      tabs: dedupeTabsByPreviewId(tabs),
+      updatedAt: Date.now()
+    };
+
+    await setStorageValue(SYNCED_SOURCE_CACHES_KEY, nextCaches);
   }
 
   async function getHiddenPreviewsState() {
@@ -274,9 +372,10 @@
 
   function buildPreviewId(tab, index) {
     const normalizedUrl = normalizePreviewUrl(tab.url);
+    const sourcePart = tab.source || "synced";
 
     if (normalizedUrl) {
-      return normalizedUrl;
+      return `${sourcePart}::${normalizedUrl}`;
     }
 
     if (tab.previewId) {
@@ -344,12 +443,17 @@
   }
 
   globalThis.IphoneTabsData = {
+    SOURCE_CONFIG,
     getDevices,
     extractIphoneTabs,
+    extractSourceTabs,
     formatDeviceNames,
     getCachedTabs,
+    getSyncedSourceCache,
+    matchesSourceDeviceName,
     isTabsCacheFresh,
     saveCachedTabs,
+    saveSyncedSourceCache,
     getHiddenPreviewsState,
     saveHiddenPreviewsState,
     mergeFreshTabsWithCache,

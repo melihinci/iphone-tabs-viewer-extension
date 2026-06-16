@@ -1,33 +1,40 @@
 # iPhone Tabs Viewer Extension
 
-A minimal Chrome Manifest V3 extension that lists Chrome tabs synced from an iPhone and opens them on desktop Chrome.
+A Chrome Manifest V3 extension that opens a gallery view for synced device tabs, bookmarks, and hidden items.
 
-## What v1 does
+## What the current version does
 
-- Uses the official `chrome.sessions` API to read synced sessions
-- Filters for iPhone-related devices by device name
-- Shows loading, empty, error, and success states in the popup
-- Lets you manually refresh synced tabs
-- Opens a clicked URL in desktop Chrome
-- Opens a full gallery page with lazy-loaded tab cards and thumbnail previews
-- Reuses cached gallery data and cached thumbnails between opens for faster loading
+- Opens the main gallery directly when you click the extension icon
+- Uses the official `chrome.sessions` API for synced foreign-device sessions
+- Supports source switching between `iPhone`, `Windows PC`, `Tablet`, `Bookmarks`, and `Hidden Items`
+- Keeps synced-session behavior for device tabs instead of converting to live open-tab tracking
+- Shows bookmarks with nested folder hierarchy, expandable folders, and preview-card rendering
+- Lets you hide bookmarks from the normal bookmarks view without deleting them
+- Lets you relocate bookmarks to a different folder from within the extension
+- Shows hidden synced items and hidden bookmarks together under `Hidden Items`
+- Supports restoring hidden items
+- Supports permanently deleting bookmarks from either `Bookmarks` or `Hidden Items`
+- Opens clicked tabs and bookmarks in new desktop Chrome tabs
 
-## What v1 does not do
+## What it does not do
 
-- It does not remotely close tabs on your iPhone or any other synced device
-- It does not automatically live-update when synced sessions change
+- It does not remotely close tabs on synced devices
+- It does not expose device-specific bookmark trees from remote devices, because the Chrome bookmarks API only exposes the local profile bookmark tree
+- It does not remotely edit synced-device tabs beyond opening them locally
 
 ## Project structure
 
 - `manifest.json`: extension manifest
-- `popup.html`: popup markup
-- `popup.css`: popup styles
-- `popup.js`: popup logic for reading synced sessions and opening tabs
+- `popup.html`: legacy popup file, no longer the main product entry
+- `popup.css`: legacy popup styles
+- `popup.js`: legacy popup logic
 - `tabs-data.js`: shared synced-session helpers used by popup and gallery
+- `bookmarks-data.js`: bookmark tree loading and hierarchy normalization
+- `hidden-items-data.js`: hidden item storage helpers for synced tabs and bookmarks
 - `gallery.html`: full-page synced tab gallery
-- `gallery.css`: gallery page styles
-- `gallery.js`: gallery rendering, lazy loading, and thumbnail requests
-- `background.js`: service worker for thumbnail capture
+- `gallery.css`: gallery page styles for synced tabs, bookmarks, and hidden items
+- `gallery.js`: gallery controller, rendering, source switching, and item actions
+- `background.js`: service worker for gallery opening and thumbnail capture
 
 ## Install locally
 
@@ -35,33 +42,36 @@ A minimal Chrome Manifest V3 extension that lists Chrome tabs synced from an iPh
 2. Turn on **Developer mode**
 3. Click **Load unpacked**
 4. Select this folder: `/Users/melihinci/Documents/iphone-tabs-viewer-extension`
-5. Click the extension's toolbar icon to open the popup inside Chrome
-
-Do not open `popup.html` directly in a normal browser tab or from the file system. The `chrome.sessions` API only exists when the page is running as an installed extension popup.
+5. Click the extension's toolbar icon to open the gallery inside Chrome
 
 ## Setup expectations
 
-For the extension to show iPhone tabs:
+For synced device tabs to appear:
 
 1. Chrome Sync must be enabled in desktop Chrome
 2. Chrome Sync must also be enabled in Chrome on your iPhone
 3. Your iPhone should have recent synced tabs available in Chrome
 
-The popup includes a **Refresh** button because synced session changes may not appear immediately.
+Synced sources refresh automatically when the gallery regains focus, becomes visible again, and on a lightweight background interval.
 
-The gallery thumbnail feature needs broader page access because the extension captures webpage previews for synced tabs. Chrome will ask you to accept that permission when loading or updating the unpacked extension.
+The extension also uses the Chrome `bookmarks` API for the `Bookmarks` and `Hidden Items` sources.
 
-The gallery also keeps a local cache of synced tabs and thumbnails so reopening it is faster. Use **Refresh** when you want to force a fresh sync from Chrome sessions.
+Hidden bookmark state and hidden synced-item state are stored locally in the extension.
+Hidden synced items can be restored from `Hidden Items`.
+Hidden bookmarks can be restored or permanently deleted from `Hidden Items`.
 
 ## Test checklist
 
 1. Load the unpacked extension in Chrome
-2. Open the popup from the extension toolbar icon and confirm the loading message appears first
-3. If no synced iPhone tabs are available, confirm the empty state appears
-4. If synced iPhone tabs exist, confirm the popup lists each tab with a title and URL
-5. Click a listed row and confirm the URL opens in desktop Chrome
-6. Click **Refresh** and confirm the list reloads
-7. If Chrome Sync is unavailable or access fails, confirm the popup shows an error message
+2. Click the extension icon and confirm the gallery opens in a new Chrome tab
+3. Switch between `iPhone`, `Windows PC`, `Tablet`, `Bookmarks`, and `Hidden Items`
+4. Confirm loading, empty, success, and error states appear appropriately
+5. Click any tab or bookmark card and confirm the URL opens in a new desktop Chrome tab
+6. Hide a bookmark and confirm it disappears from `Bookmarks` and appears in `Hidden Items`
+7. Relocate a bookmark and confirm it moves to a different folder
+8. Restore a hidden bookmark and confirm the view jumps back to `Bookmarks`
+9. Restore a hidden synced item and confirm the view jumps back to its source
+10. Permanently delete a bookmark and confirm the UI updates immediately
 
 ## How to test the extension
 
@@ -73,53 +83,64 @@ The gallery also keeps a local cache of synced tabs and thumbnails so reopening 
 4. Choose `/Users/melihinci/Documents/iphone-tabs-viewer-extension`
 5. Pin the extension to the toolbar if needed
 
-### 2. Test the popup opens correctly
+### 2. Test the gallery opens correctly
 
 1. Click the extension icon in the Chrome toolbar
-2. Confirm the popup opens inside Chrome
+2. Confirm a new Chrome tab opens the gallery view
 3. Confirm you see a loading message first
 
-Important: do not test by opening `popup.html` directly in a browser tab or from Finder. The extension APIs only work inside the installed extension popup.
-
-### 3. Test with synced iPhone tabs available
+### 3. Test synced device sources
 
 1. On your iPhone, open Chrome and make sure Sync is enabled
 2. Open one or more pages in Chrome on the iPhone
 3. Wait a moment for sync to propagate
-4. Open the desktop extension popup
-5. Click **Refresh**
-6. Confirm iPhone-related synced tabs appear with both title and URL
+4. Open the desktop extension gallery
+5. Bring the gallery tab into focus or wait briefly for the automatic refresh cycle
+6. Confirm iPhone-related synced tabs appear with preview cards
 7. Click one result and confirm it opens as a desktop Chrome tab
+8. Repeat with any available Windows PC or tablet devices if their device names match the source filters
 
-### 4. Test the gallery page
+### 4. Test bookmarks
 
-1. Open the popup from the extension toolbar
-2. Click **Open Gallery**
-3. Confirm a new extension page opens in Chrome
-4. Confirm the first batch of up to 36 synced tabs appears in a grid
-5. Confirm each card starts with a loading state and then shows a thumbnail preview when available
-6. Scroll down and confirm more cards are appended to the grid as you approach the bottom
-7. Click a card and confirm the synced URL opens in a normal desktop Chrome tab
+1. Switch the source selector to `Bookmarks`
+2. Confirm folders appear as section headings
+3. Confirm nested subfolders render before direct bookmarks inside the same folder
+4. Confirm folders can be expanded and collapsed
+5. Confirm bookmark cards keep the same general preview-card visual language
+6. Confirm bookmark cards render correctly inside their folders
+7. Click a bookmark and confirm it opens in a desktop Chrome tab
+8. Use `Hide` on a bookmark and confirm it disappears immediately from the bookmarks source
+9. Use `Relocate` on a bookmark and confirm it can be moved to another folder
+10. Use `Delete` on a bookmark and confirm it is permanently removed from Chrome bookmarks
 
-Note: thumbnail generation may take a moment and can create temporary background popup windows while Chrome captures a preview.
+### 5. Test hidden items
 
-### 5. Test the empty state
+1. Hide at least one synced item and one bookmark
+2. Switch to `Hidden Items`
+3. Confirm hidden synced items and hidden bookmarks appear in grouped sections
+4. Confirm hidden synced items only expose `Restore`
+5. Confirm hidden bookmarks expose `Restore` and `Delete`
+6. Restore a hidden synced item and confirm the source switches back to its original synced source
+7. Restore a hidden bookmark and confirm the source switches back to `Bookmarks`
+8. Delete a hidden bookmark and confirm it is permanently removed
+
+### 6. Test the empty state
 
 1. Make sure there are no recent synced iPhone tabs available, or use an account/device setup where none are present
-2. Open the popup
-3. Click **Refresh**
+2. Open the gallery
+3. Bring the gallery back into focus or wait for the automatic refresh cycle
 4. Confirm the empty-state message appears instead of a list
 
-### 6. Test the error state
+### 7. Test the error state
 
 1. Use a Chrome profile where Sync is unavailable, disabled, or not signed in
-2. Open the popup
+2. Open the gallery
 3. Confirm the extension shows an error message if `chrome.sessions` data cannot be read successfully
 
-### 7. Test manual refresh behavior
+### 8. Test automatic refresh behavior
 
-1. Open the popup
+1. Open the gallery
 2. Add or change a tab on the iPhone Chrome side
-3. Return to the desktop popup
-4. Click **Refresh**
-5. Confirm the popup updates based on the latest synced session data
+3. Return to the desktop gallery
+4. Refocus the gallery tab, or wait briefly for the automatic refresh interval
+5. Confirm the gallery updates based on the latest synced session data without a manual refresh button

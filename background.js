@@ -5,6 +5,10 @@ const THUMBNAIL_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const THUMBNAIL_CACHE_MAX_ITEMS = 40;
 let thumbnailStorePromise;
 
+chrome.action.onClicked.addListener(() => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
+});
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || message.type !== "capture-thumbnail" || !message.url) {
     return false;
