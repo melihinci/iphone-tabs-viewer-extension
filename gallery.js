@@ -287,6 +287,7 @@ function createPreviewCard(item, viewKind) {
   article.className = "tab-card";
   article.dataset.itemId = item.id || item.previewId || item.bookmarkId;
   article.classList.toggle("tab-card--stale", item.syncState === "stale");
+  article.classList.toggle("tab-card--duplicate", Boolean(item.isDuplicateUrl));
 
   const actions = document.createElement("div");
   actions.className = "tab-card__actions";

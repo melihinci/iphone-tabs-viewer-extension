@@ -64,7 +64,7 @@
       });
     });
 
-    return folders;
+    return folders.sort((left, right) => compareTitles(left.title, right.title));
   }
 
   function buildVisibleBookmarkSections(tree, hiddenBookmarkIds) {
@@ -73,7 +73,7 @@
     const sections = [];
 
     rootNodes.forEach((rootNode) => {
-      const childFolders = Array.isArray(rootNode.children) ? rootNode.children : [];
+      const childFolders = sortNodesAlphabetically(Array.isArray(rootNode.children) ? rootNode.children : []);
 
       childFolders.forEach((folderNode) => {
         const section = normalizeFolderNode(folderNode, 1, [], hiddenIds);
@@ -84,6 +84,7 @@
       });
     });
 
+    markDuplicateBookmarks(sections);
     return sections;
   }
 
@@ -95,8 +96,8 @@
     const currentDepth = Math.min(depth, MAX_BOOKMARK_DEPTH);
     const currentPath = parentTitles.concat(folderNode.title || "Untitled folder");
     const children = Array.isArray(folderNode.children) ? folderNode.children : [];
-    const childFolders = children.filter((childNode) => childNode && !childNode.url);
-    const bookmarkChildren = children.filter((childNode) => childNode && childNode.url);
+    const childFolders = sortNodesAlphabetically(children.filter((childNode) => childNode && !childNode.url));
+    const bookmarkChildren = sortNodesAlphabetically(children.filter((childNode) => childNode && childNode.url));
     const bookmarkItems = [];
     const childSections = [];
 
@@ -162,10 +163,60 @@
     });
 
     const children = Array.isArray(folderNode.children) ? folderNode.children : [];
-    const childFolders = children.filter((childNode) => childNode && !childNode.url);
+    const childFolders = sortNodesAlphabetically(children.filter((childNode) => childNode && !childNode.url));
 
     childFolders.forEach((childFolder) => {
       collectFolderOptions(childFolder, path, folders);
+    });
+  }
+
+  function markDuplicateBookmarks(sections) {
+    const seenUrls = new Set();
+
+    walkSections(sections, (bookmark) => {
+      const normalizedUrl = normalizeBookmarkUrl(bookmark.url);
+
+      if (!normalizedUrl) {
+        bookmark.isDuplicateUrl = false;
+        return;
+      }
+
+      bookmark.isDuplicateUrl = seenUrls.has(normalizedUrl);
+
+      if (!bookmark.isDuplicateUrl) {
+        seenUrls.add(normalizedUrl);
+      }
+    });
+  }
+
+  function walkSections(sections, onBookmark) {
+    sections.forEach((section) => {
+      walkSections(section.children || [], onBookmark);
+      (section.bookmarks || []).forEach((bookmark) => {
+        onBookmark(bookmark);
+      });
+    });
+  }
+
+  function normalizeBookmarkUrl(url) {
+    if (typeof url !== "string") {
+      return "";
+    }
+
+    return url.trim();
+  }
+
+  function sortNodesAlphabetically(nodes) {
+    return nodes.slice().sort((left, right) => compareTitles(left && left.title, right && right.title));
+  }
+
+  function compareTitles(leftTitle, rightTitle) {
+    const left = (leftTitle || "Untitled").trim();
+    const right = (rightTitle || "Untitled").trim();
+
+    return left.localeCompare(right, undefined, {
+      sensitivity: "base",
+      numeric: true
     });
   }
 
